@@ -5,6 +5,7 @@
 //   insutrubro: 1 porcentaje, 2 fijo
 //   insurubros: 1 recargo comercial, 2 deducible bajo, 3 y 4 contribuciones,
 //               5 derechos de emisión, 6 prima mínima, 7 IVA
+//   insueverif: 1 cotiza, 2 inspección, 3 no asegurable, 4 deriva a asesor
 //   insucotiz:  uso 1 particular, 2 comercial; deducible 1 estándar, 2 bajo
 
 // Contesta en JSON y termina
@@ -31,6 +32,32 @@ function cedula_valida($cedula)
 
     // Lo que falta para la siguiente decena debe ser igual al último dígito
     return (10 - $suma % 10) % 10 === (int) $cedula[9];
+}
+
+// Rubros de la base, ordenados por su código
+function leer_rubros($conexion)
+{
+    $rubros = [];
+    foreach ($conexion->query('SELECT * FROM insurubros') as $fila) {
+        $rubros[$fila['rubros_cod_rubros']] = [
+            'tipo' => $fila['rubros_cod_trubro'],
+            'valor' => (float) $fila['rubros_val_rubros'],
+        ];
+    }
+
+    return $rubros;
+}
+
+// Tasa y verificación que corresponden a los años de antigüedad del auto
+function leer_tasa($conexion, $antiguedad)
+{
+    $consulta = $conexion->prepare(
+        'SELECT tasat_por_tasa, tasat_cod_everif FROM insutasat
+         WHERE tasat_ani_desde <= ? AND (tasat_ani_hasta >= ? OR tasat_ani_hasta IS NULL)'
+    );
+    $consulta->execute([$antiguedad, $antiguedad]);
+
+    return $consulta->fetch();
 }
 
 // Devuelve la base, lo aplicado y el total de un rubro

@@ -1,2 +1,4 @@
 .env
 aseguradora/emisiones.json
+vendor/
+.phpunit*
