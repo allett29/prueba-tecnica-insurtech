@@ -17,6 +17,7 @@ function responder($datos, $codigo = 200)
     exit;
 }
 
+// Revisa que la cédula esté bien formada; no confirma que la persona exista
 function cedula_valida($cedula)
 {
     // 10 dígitos: provincia (01 a 24, o 30), tercer dígito de 0 a 5 y siete más
@@ -34,23 +35,24 @@ function cedula_valida($cedula)
     return (10 - $suma % 10) % 10 === (int) $cedula[9];
 }
 
-// Rubros de la base, ordenados por su código
+// Lee los rubros de la base. $rubros[7] es el IVA, porque 7 es su código en insurubros
 function leer_rubros($conexion)
 {
     $rubros = [];
     foreach ($conexion->query('SELECT * FROM insurubros') as $fila) {
         $rubros[$fila['rubros_cod_rubros']] = [
-            'tipo' => $fila['rubros_cod_trubro'],
-            'valor' => (float) $fila['rubros_val_rubros'],
+            'tipo' => $fila['rubros_cod_trubro'],            // 1 porcentaje, 2 fijo
+            'valor' => (float) $fila['rubros_val_rubros'],  // la base lo entrega como texto
         ];
     }
 
     return $rubros;
 }
 
-// Tasa y verificación que corresponden a los años de antigüedad del auto
+// Busca en insutasat el rango de años del auto: devuelve su tasa y su código de insueverif
 function leer_tasa($conexion, $antiguedad)
 {
+    // El último rango no tiene límite: su "hasta" es NULL
     $consulta = $conexion->prepare(
         'SELECT tasat_por_tasa, tasat_cod_everif FROM insutasat
          WHERE tasat_ani_desde <= ? AND (tasat_ani_hasta >= ? OR tasat_ani_hasta IS NULL)'
@@ -71,6 +73,7 @@ function aplicar_rubro($rubro, $base)
     return ['base' => $base, 'aplicado' => $rubro['valor'], 'total' => round($base * $rubro['valor'] / 100, 2)];
 }
 
+// Calcula el precio completo. $detalle guarda cada rubro con su código, igual que insudcotiz
 function calcular_prima($valor, $tasa, $uso, $deducible, $rubros)
 {
     $neta = max(round($valor * $tasa / 100, 2), $rubros[6]['valor']);  // nunca menos que la prima mínima
