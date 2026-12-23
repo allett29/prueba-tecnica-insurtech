@@ -1,0 +1,125 @@
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("jakarta.woff2") format("woff2");
+    font-weight: 400 700;
+}
+
+body {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    color: #14283a;
+}
+
+/* Encabezado de cristal */
+header {
+    position: fixed;
+    inset: 0 0 auto;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;  /* el menú queda siempre al centro */
+    align-items: center;
+    height: 64px;
+    padding: 0 32px;
+    border: 1px solid rgb(255 255 255 / 40%);
+    border-top: 0;
+    border-radius: 0 0 32px 32px;
+    background: transparent;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
+
+nav { display: flex; align-items: center; gap: 32px; font-size: 15px; font-weight: 600; }
+
+/* Menú desplegable: se abre al pasar el mouse o al llegar con el teclado */
+.menu { position: relative; }
+.menu button { padding: 12px 0; border: 0; font: inherit; color: inherit; background: none; cursor: pointer; }
+
+.submenu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    display: grid;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+    transform-origin: top left;
+    transition: opacity 120ms ease, transform 120ms ease, visibility 120ms;  /* salida: rápida */
+}
+
+.menu:hover .submenu,
+.menu:has(:focus-visible) .submenu {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition: opacity 240ms cubic-bezier(0.23, 1, 0.32, 1), transform 240ms cubic-bezier(0.23, 1, 0.32, 1);  /* entrada: baja desde el botón */
+}
+
+.submenu a, .submenu span { padding: 10px 18px; color: inherit; text-decoration: none; }
+.submenu a:hover { background: #eaf1f7; }
+.submenu span { color: #5d6b78; cursor: default; }
+
+.marca { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: inherit; text-decoration: none; }
+
+.boton {
+    justify-self: end;
+    padding: 10px 20px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    background: #14283a;
+    text-decoration: none;
+    transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease;
+}
+
+.boton:not(:disabled):active { transform: scale(0.97); }
+
+.proximo { opacity: 0.65; cursor: default; }
+
+@media (hover: hover) and (pointer: fine) {
+    .boton:not(:disabled):hover { background: #24507a; }
+    .portada .cotiza:hover { background: #9a3412; }
+}
+
+/* Primera cara: la imagen llena la pantalla antes de bajar */
+.portada {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    height: 100svh;
+    padding: 15vh 5vw 9vh 61vw;  /* el texto queda a la derecha de las personas */
+    background: linear-gradient(transparent 45%, rgb(0 0 0 / 70%)), url("img/Seguro.jpeg") 38% center / cover;  /* sombra abajo para leer los beneficios */
+}
+
+.portada h1 { margin: 0; font-size: clamp(32px, 4.1vw, 76px); line-height: 1.05; letter-spacing: -0.03em; }
+.portada ul { margin: auto 0 24px; padding-left: 1.4em; list-style: "✓  "; font-size: 18px; font-weight: 600; line-height: 1.8; color: #fff; text-shadow: 0 1px 6px rgb(0 0 0 / 60%); }  /* auto: lo empuja hasta abajo */
+.portada .cotiza { padding: 16px 32px; font-size: 18px; background: #c2410c; }
+
+/* Entrada: título, beneficios y botón suben uno tras otro */
+.portada > * { animation: subir 500ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+.portada ul { animation-delay: 70ms; }
+.portada .cotiza { animation-delay: 140ms; }
+@keyframes subir { from { opacity: 0; transform: translateY(16px); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .boton:not(:disabled):active { transform: none; }
+    .submenu { transform: none; }
+    .portada > * { animation: none; }
+}
+
+/* En celular el menú baja a una segunda fila */
+@media (max-width: 700px) {
+    header { grid-template-columns: 1fr auto; height: auto; padding: 10px 20px 4px; border-radius: 0 0 24px 24px; }
+    nav { grid-row: 2; grid-column: 1 / -1; justify-content: center; }
+    .portada { padding: 112px 20px 24px; }
+    .portada ul { margin-bottom: 16px; font-size: 16px; }
+    .portada .cotiza { align-self: stretch; text-align: center; }
+}
