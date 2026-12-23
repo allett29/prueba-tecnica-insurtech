@@ -130,7 +130,8 @@ nav { display: flex; align-items: center; gap: 32px; font-size: 15px; font-weigh
     margin: 0 auto;
     padding: 104px 24px 48px;
 }
-body:has(.cotizador) { background: #eef3f7; }
+/* Degradado con los colores de la foto: sol, cielo y el azul del auto */
+body:has(.cotizador) { background: linear-gradient(160deg, #fbdcae, #f6e6d0 35%, #d5dae0 70%, #9fb2c8) fixed; }
 .cotizador h1 { grid-column: 1 / -1; margin: 0; font-size: 36px; line-height: 1.1; letter-spacing: -0.02em; }
 .cotizador h2 { margin: 0; font-size: 18px; }
 
