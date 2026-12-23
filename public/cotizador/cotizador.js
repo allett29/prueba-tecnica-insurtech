@@ -1,6 +1,6 @@
 // Envía el formulario a cotizador_ajax.php y muestra la respuesta.
 // Aquí no se calcula ningún precio: todo llega del servidor.
-// formulario, aviso, llamar, validar y mostrarErrores vienen de lib/formulario.js
+// formulario, aviso, llamar, validar, mostrarErrores y mostrarDesglose vienen de lib/formulario.js
 
 const resultado = document.querySelector('#resultado');
 const mensaje = document.querySelector('#mensaje');
@@ -79,20 +79,9 @@ botonEmitir.addEventListener('click', async () => {
 
 // Llena la tarjeta; lo que no venga en los datos queda con un guion
 function mostrar(datos) {
-    const rubros = datos.detalle ?? {};  // llega con los códigos de insurubros
     const hayPrecio = datos.estado === 1;  // 1 cotizada
-    const escribir = (id, valor) => {
-        document.getElementById(id).textContent = hayPrecio ? '$' + Number(valor).toFixed(2) : '—';
-    };
-
     document.getElementById('codigo').textContent = datos.codigo ?? '—';
-    escribir('neta', datos.prima_neta);
-    escribir('recargo_uso', rubros[1]?.total ?? 0);        // solo viene si es comercial
-    escribir('recargo_deducible', rubros[2]?.total ?? 0);  // solo viene si es bajo
-    escribir('contribuciones', rubros[3]?.total + rubros[4]?.total);
-    escribir('derechos', rubros[5]?.total);
-    escribir('iva', rubros[7]?.total);
-    escribir('total', datos.total);
+    mostrarDesglose(datos);
 
     mensaje.textContent = datos.motivo ?? '';
     botonEmitir.textContent = 'Solicitar emisión';

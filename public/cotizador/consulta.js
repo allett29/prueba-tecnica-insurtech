@@ -1,5 +1,5 @@
 // Consulta una cotización con su código y cédula, y permite terminar una emisión pendiente.
-// formulario, aviso, llamar y validar vienen de lib/formulario.js
+// formulario, aviso, llamar, validar y mostrarDesglose vienen de lib/formulario.js
 
 const mensaje = document.querySelector('#mensaje');
 const botonEmitir = document.querySelector('#emitir');
@@ -19,7 +19,7 @@ formulario.addEventListener('submit', async (evento) => {
     const datos = new FormData(formulario);
     const respuesta = await llamar('consultar', datos, formulario.querySelector('button'), 'Consultando…');
 
-    consulta = { codigo: datos.get('codigo'), cedula: datos.get('cedula') };
+    consulta = { codigo: respuesta.codigo, cedula: datos.get('cedula') };
     aviso.textContent = respuesta.estado ? '' : respuesta.mensaje;
     mostrar(respuesta);
 });
@@ -49,7 +49,8 @@ function mostrar(datos) {
     escribir('poliza', datos.poliza);
     escribir('cliente', datos.cliente);
     escribir('auto', datos.auto);
-    escribir('total', datos.total && '$' + datos.total);
+    escribir('valor', datos.valor && '$' + datos.valor);
+    mostrarDesglose(datos);
 
     mensaje.textContent = datos.estado ? datos.motivo ?? '' : '';
     botonEmitir.textContent = 'Solicitar emisión';

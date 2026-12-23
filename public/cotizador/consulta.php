@@ -17,9 +17,9 @@
         <!-- method="post": la cédula nunca debe quedar en la dirección de la página -->
         <form id="formulario" class="tarjeta" method="post" novalidate>
             <div class="campos una">
-                <label>Código de la cotización
-                    <input name="codigo" maxlength="8" minlength="8" autocapitalize="characters" autocomplete="off" required>
-                    <small data-mensaje="Ingresa el código de 8 letras y números"></small>
+                <label>Código de la cotización o número de póliza
+                    <input name="codigo" maxlength="10" autocapitalize="characters" autocomplete="off" required>
+                    <small data-mensaje="Ingresa el código o el número de póliza"></small>
                 </label>
                 <label>Cédula
                     <input name="cedula" inputmode="numeric" pattern="\d{10}" maxlength="13" required>
@@ -39,6 +39,13 @@
                 <div><dt>Póliza</dt><dd id="poliza">—</dd></div>
                 <div><dt>Cliente</dt><dd id="cliente">—</dd></div>
                 <div><dt>Auto</dt><dd id="auto">—</dd></div>
+                <div><dt>Valor asegurado</dt><dd id="valor">—</dd></div>
+                <div class="corte"><dt>Prima neta</dt><dd id="neta">—</dd></div>
+                <div><dt>Recargo por uso comercial</dt><dd id="recargo_uso">—</dd></div>
+                <div><dt>Recargo por deducible bajo</dt><dd id="recargo_deducible">—</dd></div>
+                <div><dt>Contribuciones</dt><dd id="contribuciones">—</dd></div>
+                <div><dt>Derechos de emisión</dt><dd id="derechos">—</dd></div>
+                <div><dt>IVA</dt><dd id="iva">—</dd></div>
                 <div><dt>Total</dt><dd id="total">—</dd></div>
             </dl>
             <p id="mensaje" role="status"></p>

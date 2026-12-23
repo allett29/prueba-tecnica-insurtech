@@ -37,6 +37,7 @@
             </div>
 
             <h2>Tu auto</h2>
+            <!-- Año y valor son de texto: un campo numérico cambia solo al mover la rueda del mouse -->
             <div class="campos">
                 <label>Marca
                     <input name="marca" maxlength="100" required>
@@ -47,12 +48,12 @@
                     <small data-mensaje="Completa este campo"></small>
                 </label>
                 <label>Año
-                    <input name="anio" type="number" min="1950" max="<?= date('Y') + 1 ?>" required>
+                    <input name="anio" inputmode="numeric" pattern="(19[5-9]|20\d)\d" maxlength="4" required>
                     <small data-mensaje="Ingresa un año válido"></small>
                 </label>
                 <label>Valor asegurado (USD)
-                    <input name="valor" type="number" min="1" max="99999999" step="0.01" required>
-                    <small data-mensaje="Ingresa el valor en dólares"></small>
+                    <input name="valor" inputmode="decimal" pattern="\d{1,8}(\.\d{1,2})?" maxlength="11" required>
+                    <small data-mensaje="Ingresa el valor en dólares, sin comas"></small>
                 </label>
             </div>
 
@@ -70,7 +71,7 @@
 
             <label class="acepta">
                 <input type="checkbox" name="acepta" value="1" required>
-                Autorizo el uso de mis datos para cotizar y emitir este seguro
+                Autorizo el uso de mis datos para cotizar y emitir este seguro, según la Ley Orgánica de Protección de Datos Personales
                 <small data-mensaje="Debes autorizar el uso de tus datos"></small>
             </label>
 

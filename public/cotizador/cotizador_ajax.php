@@ -202,7 +202,7 @@ function pedir_poliza($url, $codigo, $cedula, $total)
     return curl_getinfo($pedido, CURLINFO_RESPONSE_CODE) === 201 ? ($respuesta['numero_poliza'] ?? null) : null;
 }
 
-// Busca por código y cédula juntos: con el código solo, cualquiera vería la cotización de otra persona
+// Busca por código o número de póliza, siempre junto con la cédula: así nadie ve la cotización de otra persona
 function buscar()
 {
     global $conexion;
@@ -210,9 +210,10 @@ function buscar()
         'SELECT * FROM insucotiz
          JOIN insuvehi ON vehi_cod_vehi = cotiz_cod_vehi
          JOIN insuclien ON clien_cod_clien = vehi_cod_clien
-         WHERE cotiz_cod_cotiz = ? AND clien_ced_clien = ?'
+         WHERE (cotiz_cod_cotiz = ? OR cotiz_num_poliz = ?) AND clien_ced_clien = ?'
     );
-    $consulta->execute([trim($_POST['codigo'] ?? ''), trim($_POST['cedula'] ?? '')]);
+    $codigo = trim($_POST['codigo'] ?? '');
+    $consulta->execute([$codigo, $codigo, trim($_POST['cedula'] ?? '')]);
     $fila = $consulta->fetch();
 
     if (!$fila) {  // el mismo mensaje si falla el código o la cédula, para no dar pistas

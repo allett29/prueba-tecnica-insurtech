@@ -181,7 +181,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
 #resultado dl { margin: 0; }
 #resultado dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; font-size: 15px; }
 #resultado dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-#resultado dl div:last-child { margin-top: 8px; padding-top: 14px; border-top: 1px solid #d5dee5; font-size: 22px; font-weight: 700; }
+#resultado dl div:last-child, #resultado dl .corte { margin-top: 8px; padding-top: 14px; border-top: 1px solid #d5dee5; }
+#resultado dl div:last-child { font-size: 22px; font-weight: 700; }
 #mensaje { margin: 0; font-weight: 600; line-height: 1.5; }
 
 /* Para quien pide menos movimiento en su equipo */

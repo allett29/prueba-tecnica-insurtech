@@ -1,4 +1,4 @@
-// Funciones que comparten el cotizador y la consulta: llamar a la API, validar y mostrar errores.
+// Funciones que comparten el cotizador y la consulta: llamar a la API, validar, mostrar errores y el desglose.
 
 const formulario = document.querySelector('#formulario');
 const aviso = document.querySelector('#aviso');
@@ -47,4 +47,20 @@ function mostrarErrores(errores) {
         campo.toggleAttribute('aria-invalid', campo.name in errores);
     }
     formulario.querySelector('[aria-invalid]')?.focus();
+}
+
+// Escribe el desglose del precio en la tarjeta; si no hay precio, deja guiones
+function mostrarDesglose(datos) {
+    const rubros = datos.detalle ?? {};  // llega con los códigos de insurubros
+    const escribir = (id, valor) => {
+        document.getElementById(id).textContent = datos.total ? '$' + Number(valor).toFixed(2) : '—';
+    };
+
+    escribir('neta', datos.prima_neta);
+    escribir('recargo_uso', rubros[1]?.total ?? 0);        // solo viene si es comercial
+    escribir('recargo_deducible', rubros[2]?.total ?? 0);  // solo viene si es bajo
+    escribir('contribuciones', Number(rubros[3]?.total) + Number(rubros[4]?.total));
+    escribir('derechos', rubros[5]?.total);
+    escribir('iva', rubros[7]?.total);
+    escribir('total', datos.total);
 }
