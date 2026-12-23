@@ -1,6 +1,7 @@
 <?php
 // Lee el .env y abre la conexión a la base.
 // Quien incluye este archivo recibe dos variables: $env y $conexion.
+// Dentro de una función, $conexion se usa con: global $conexion;
 
 // El .env está fuera de public, así que no se puede abrir desde el navegador
 $env = parse_ini_file(__DIR__ . '/../../.env');

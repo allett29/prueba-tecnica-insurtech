@@ -3,44 +3,78 @@
 //
 // Códigos de las tablas que se usan aquí:
 //   insueverif: 1 cotiza, 2 inspección, 3 no asegurable, 4 deriva a asesor
-//   insuecotiz: 1 cotizada, 2 en inspección, 3 rechazada
+//   insuecotiz: 1 cotizada, 2 en inspección, 3 rechazada, 4 emitiendo, 5 emitida, 6 error
 
 require __DIR__ . '/../lib/funciones.php';
 
 // Si algo falla, el cliente ve un mensaje general y el detalle queda en el registro, sin datos personales
 set_exception_handler(function ($error) {
     error_log(get_class($error) . ' ' . $error->getCode() . ' en ' . $error->getFile() . ':' . $error->getLine());
-    responder(['mensaje' => 'Ocurrió un error, intenta de nuevo'], 500);
+    responder(['mensaje' => 'Ocurrió un error, intenta de nuevo', 'reintentar' => true], 500);
 });
 
 require __DIR__ . '/../lib/conexion.php';
 
 switch ($_POST['accion'] ?? '') {
+    case 'calcular':
+        calcular();
+        break;
     case 'cotizar':
-        cotizar($conexion);
+        cotizar();
+        break;
+    case 'consultar':
+        consultar();
+        break;
+    case 'emitir':
+        emitir($env['ASEGURADORA_URL']);
         break;
     default:
         responder(['mensaje' => 'Acción no válida'], 404);
 }
 
-function cotizar($conexion)
+// Muestra el precio mientras se llena el formulario; no guarda nada ni pide datos personales
+function calcular()
 {
-    // Los campos que no lleguen quedan vacíos y fallan en la validación
-    $campos = ['nombres', 'apellidos', 'cedula', 'correo', 'marca', 'modelo', 'anio', 'valor', 'uso', 'deducible', 'acepta'];
-    $datos = array_map('trim', $_POST) + array_fill_keys($campos, '');
+    $datos = leer_formulario();
+    $errores = array_intersect_key(validar($datos), ['anio' => 1, 'valor' => 1, 'uso' => 1, 'deducible' => 1]);
+    if ($errores) {
+        responder(['mensaje' => 'Revisa los datos', 'errores' => $errores], 422);
+    }
 
+    responder(evaluar($datos));
+}
+
+// Valida todo, calcula y guarda la cotización
+function cotizar()
+{
+    $datos = leer_formulario();
     $errores = validar($datos);
     if ($errores) {
         responder(['mensaje' => 'Revisa los datos', 'errores' => $errores], 422);
     }
 
-    $anio = (int) $datos['anio'];
+    $evaluacion = evaluar($datos);
+    $codigo = guardar($datos, $evaluacion);
+
+    responder(['codigo' => $codigo] + $evaluacion, 201);
+}
+
+// Los campos que no lleguen quedan vacíos y fallan en la validación
+function leer_formulario()
+{
+    $campos = ['nombres', 'apellidos', 'cedula', 'correo', 'marca', 'modelo', 'anio', 'valor', 'uso', 'deducible', 'acepta'];
+
+    return array_map('trim', $_POST) + array_fill_keys($campos, '');
+}
+
+// Decide si el auto cotiza y calcula su precio
+function evaluar($datos)
+{
+    global $conexion;
     $valor = (float) $datos['valor'];
-    $uso = (int) $datos['uso'];
-    $deducible = (int) $datos['deducible'];
 
     // La antigüedad decide primero; si el auto cotiza, se revisa que el valor esté en el rango
-    $tasa = leer_tasa($conexion, max(0, date('Y') - $anio));  // un modelo del próximo año cuenta como 0
+    $tasa = leer_tasa(max(0, date('Y') - (int) $datos['anio']));  // un modelo del próximo año cuenta como 0
     $verificacion = $tasa['tasat_cod_everif'];
     $limite = $conexion->query('SELECT * FROM insuvalasg')->fetch();
     if ($verificacion === 1 && ($valor < $limite['valasg_val_min'] || $valor > $limite['valasg_val_max'])) {
@@ -52,7 +86,7 @@ function cotizar($conexion)
     $prima = ['prima_neta' => null, 'detalle' => [], 'total' => null];
 
     if ($verificacion === 1) {
-        $prima = calcular_prima($valor, $tasa['tasat_por_tasa'], $uso, $deducible, leer_rubros($conexion));
+        $prima = calcular_prima($valor, $tasa['tasat_por_tasa'], (int) $datos['uso'], (int) $datos['deducible'], leer_rubros());
     } elseif ($verificacion === 2) {
         $estado = 2;
         $motivo = 'Tu auto necesita una inspección previa';
@@ -64,9 +98,128 @@ function cotizar($conexion)
         $motivo = 'Este valor no se cotiza en línea, un asesor te contactará';
     }
 
-    $codigo = guardar($conexion, $datos, $estado, $motivo, $tasa['tasat_por_tasa'], $prima);
+    return ['estado' => $estado, 'motivo' => $motivo, 'tasa' => $tasa['tasat_por_tasa']] + $prima;
+}
 
-    responder(['codigo' => $codigo, 'estado' => $estado, 'motivo' => $motivo] + $prima, 201);
+// Muestra una cotización guardada, con la cédula y el correo tapados
+function consultar()
+{
+    global $conexion;
+    $fila = buscar();
+
+    // Los rubros cobrados, ordenados por su código
+    $consulta = $conexion->prepare(
+        'SELECT dcotiz_cod_rubros, dcotiz_val_base AS base, dcotiz_val_aplic AS aplicado, dcotiz_val_total AS total
+         FROM insudcotiz WHERE dcotiz_cod_cotiz = ? ORDER BY dcotiz_cod_rubros'
+    );
+    $consulta->execute([$fila['cotiz_cod_cotiz']]);
+
+    responder([
+        'codigo' => $fila['cotiz_cod_cotiz'],
+        'estado' => $fila['cotiz_cod_ecotiz'],
+        'motivo' => $fila['cotiz_mot_cotiz'],
+        'poliza' => $fila['cotiz_num_poliz'],
+        'cliente' => $fila['clien_nom_clien'] . ' ' . $fila['clien_ape_clien'],
+        'cedula' => substr($fila['clien_ced_clien'], 0, 2) . '******' . substr($fila['clien_ced_clien'], -2),  // 17******65
+        'correo' => preg_replace('/^(.).*@/', '$1***@', $fila['clien_cor_clien']),                             // l***@ejemplo.com
+        'auto' => $fila['vehi_mar_vehi'] . ' ' . $fila['vehi_mod_vehi'] . ' ' . $fila['vehi_ani_vehi'],
+        'valor' => $fila['cotiz_val_aseg'],
+        'prima_neta' => $fila['cotiz_pri_neta'],
+        'detalle' => $consulta->fetchAll(PDO::FETCH_UNIQUE),  // el código del rubro queda como índice
+        'total' => $fila['cotiz_val_total'],
+    ]);
+}
+
+// Pide la póliza a la aseguradora
+function emitir($url)
+{
+    global $conexion;
+    $fila = buscar();
+    $codigo = $fila['cotiz_cod_cotiz'];
+
+    apartar($codigo, $fila['cotiz_cod_vehi']);
+    $poliza = pedir_poliza($url, $codigo, $fila['clien_ced_clien'], (float) $fila['cotiz_val_total']);
+
+    // Solo queda emitida si la aseguradora entregó el número; cualquier otra cosa es error y se puede reintentar
+    $estado = $poliza ? 5 : 6;
+    $motivo = $poliza ? null : 'La aseguradora no confirmó la emisión';
+    $conexion->prepare('UPDATE insucotiz SET cotiz_cod_ecotiz = ?, cotiz_num_poliz = ?, cotiz_mot_cotiz = ? WHERE cotiz_cod_cotiz = ?')
+        ->execute([$estado, $poliza, $motivo, $codigo]);
+
+    if ($poliza) {
+        responder(['codigo' => $codigo, 'estado' => 5, 'poliza' => $poliza]);
+    }
+    responder(['mensaje' => 'No pudimos confirmar la emisión, intenta de nuevo', 'reintentar' => true], 503);
+}
+
+// Deja la cotización en 4 (emitiendo) antes de llamar a la aseguradora, para que nadie más la emita a la vez
+function apartar($codigo, $vehiculo)
+{
+    global $conexion;
+    $conexion->beginTransaction();
+
+    // FOR UPDATE: si llegan dos solicitudes del mismo auto, la segunda espera aquí hasta que termine la primera
+    $consulta = $conexion->prepare(
+        'SELECT cotiz_cod_cotiz, cotiz_cod_ecotiz, cotiz_num_poliz, cotiz_fec_actu > NOW() - INTERVAL 1 MINUTE AS reciente
+         FROM insucotiz WHERE cotiz_cod_vehi = ? FOR UPDATE'
+    );
+    $consulta->execute([$vehiculo]);
+
+    foreach ($consulta->fetchAll() as $cotizacion) {
+        $estado = $cotizacion['cotiz_cod_ecotiz'];
+
+        if ($estado === 5) {
+            responder(['mensaje' => 'Este auto ya tiene la póliza ' . $cotizacion['cotiz_num_poliz']], 409);
+        }
+        if ($cotizacion['cotiz_cod_cotiz'] !== $codigo) {
+            // Otra cotización del auto quedó sin confirmar: pudo haberse emitido, así que se termina esa primero
+            if ($estado === 4 || $estado === 6) {
+                responder(['mensaje' => 'Este auto tiene una emisión pendiente con el código ' . $cotizacion['cotiz_cod_cotiz']], 409);
+            }
+        } elseif ($estado === 2 || $estado === 3) {
+            responder(['mensaje' => 'Esta cotización no se puede emitir'], 409);
+        } elseif ($estado === 4 && $cotizacion['reciente']) {  // pasado un minuto se da por caída y se puede reintentar
+            responder(['mensaje' => 'La emisión ya está en proceso, intenta en un minuto', 'reintentar' => true], 409);
+        }
+    }
+
+    $conexion->prepare('UPDATE insucotiz SET cotiz_cod_ecotiz = 4, cotiz_fec_actu = NOW() WHERE cotiz_cod_cotiz = ?')->execute([$codigo]);
+    $conexion->commit();
+}
+
+// Llama a la aseguradora; devuelve el número de póliza, o null si falló o no respondió
+function pedir_poliza($url, $codigo, $cedula, $total)
+{
+    $pedido = curl_init($url);
+    curl_setopt_array($pedido, [
+        CURLOPT_POSTFIELDS => json_encode(['cotizacion_id' => $codigo, 'cedula' => $cedula, 'prima_total' => $total]),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true,  // devuelve la respuesta en lugar de imprimirla
+        CURLOPT_TIMEOUT => 10,           // segundos que se espera como máximo
+    ]);
+    $respuesta = json_decode((string) curl_exec($pedido), true);
+
+    return curl_getinfo($pedido, CURLINFO_RESPONSE_CODE) === 201 ? ($respuesta['numero_poliza'] ?? null) : null;
+}
+
+// Busca por código y cédula juntos: con el código solo, cualquiera vería la cotización de otra persona
+function buscar()
+{
+    global $conexion;
+    $consulta = $conexion->prepare(
+        'SELECT * FROM insucotiz
+         JOIN insuvehi ON vehi_cod_vehi = cotiz_cod_vehi
+         JOIN insuclien ON clien_cod_clien = vehi_cod_clien
+         WHERE cotiz_cod_cotiz = ? AND clien_ced_clien = ?'
+    );
+    $consulta->execute([trim($_POST['codigo'] ?? ''), trim($_POST['cedula'] ?? '')]);
+    $fila = $consulta->fetch();
+
+    if (!$fila) {  // el mismo mensaje si falla el código o la cédula, para no dar pistas
+        responder(['mensaje' => 'No encontramos una cotización con esos datos'], 404);
+    }
+
+    return $fila;
 }
 
 // Devuelve los errores por campo; si no hay, devuelve un arreglo vacío
@@ -105,8 +258,9 @@ function validar($datos)
 }
 
 // Guarda cliente, auto, cotización y detalle: se guarda todo o nada
-function guardar($conexion, $datos, $estado, $motivo, $tasa, $prima)
+function guardar($datos, $evaluacion)
 {
+    global $conexion;
     $conexion->beginTransaction();  // si algo falla antes del commit, la base deshace todo
 
     // Si la cédula ya existe se usa ese cliente, sin cambiar sus datos: no hay login para saber quién escribe
@@ -135,12 +289,12 @@ function guardar($conexion, $datos, $estado, $motivo, $tasa, $prima)
         'INSERT INTO insucotiz (cotiz_cod_cotiz, cotiz_cod_vehi, cotiz_cod_ecotiz, cotiz_val_aseg, cotiz_uso_vehi, cotiz_tip_deduc,
                                 cotiz_por_tasa, cotiz_pri_neta, cotiz_val_total, cotiz_mot_cotiz, cotiz_fec_acept)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())'
-    )->execute([$codigo, $vehiculo, $estado, $datos['valor'], $datos['uso'], $datos['deducible'],
-                $tasa, $prima['prima_neta'], $prima['total'], $motivo]);
+    )->execute([$codigo, $vehiculo, $evaluacion['estado'], $datos['valor'], $datos['uso'], $datos['deducible'],
+                $evaluacion['tasa'], $evaluacion['prima_neta'], $evaluacion['total'], $evaluacion['motivo']]);
 
     // Una fila por cada rubro cobrado; si no hubo precio, el detalle está vacío
     $consulta = $conexion->prepare('INSERT INTO insudcotiz VALUES (?, ?, ?, ?, ?)');
-    foreach ($prima['detalle'] as $rubro => $fila) {
+    foreach ($evaluacion['detalle'] as $rubro => $fila) {
         $consulta->execute([$codigo, $rubro, $fila['base'], $fila['aplicado'], $fila['total']]);
     }
 

@@ -36,8 +36,9 @@ function cedula_valida($cedula)
 }
 
 // Lee los rubros de la base. $rubros[7] es el IVA, porque 7 es su código en insurubros
-function leer_rubros($conexion)
+function leer_rubros()
 {
+    global $conexion;
     $rubros = [];
     foreach ($conexion->query('SELECT * FROM insurubros') as $fila) {
         $rubros[$fila['rubros_cod_rubros']] = [
@@ -50,8 +51,9 @@ function leer_rubros($conexion)
 }
 
 // Busca en insutasat el rango de años del auto: devuelve su tasa y su código de insueverif
-function leer_tasa($conexion, $antiguedad)
+function leer_tasa($antiguedad)
 {
+    global $conexion;
     // El último rango no tiene límite: su "hasta" es NULL
     $consulta = $conexion->prepare(
         'SELECT tasat_por_tasa, tasat_cod_everif FROM insutasat

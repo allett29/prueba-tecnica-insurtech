@@ -14,21 +14,20 @@ require_once __DIR__ . '/../public/lib/funciones.php';
 
 class PrimaTest extends TestCase
 {
-    private $conexion;
     private $rubros;
 
     // PHPUnit lo ejecuta solo, antes de cada prueba: abre la base y lee los rubros
     protected function setUp(): void
     {
-        require __DIR__ . '/../public/lib/conexion.php';  // deja lista la variable $conexion
-        $this->conexion = $conexion;
-        $this->rubros = leer_rubros($conexion);
+        global $conexion;  // las funciones la buscan como global
+        require __DIR__ . '/../public/lib/conexion.php';
+        $this->rubros = leer_rubros();
     }
 
     // Atajo para no repetir: busca la tasa según los años y calcula la prima
     private function prima($valor, $anios, $uso, $deducible)
     {
-        $tasa = leer_tasa($this->conexion, $anios)['tasat_por_tasa'];
+        $tasa = leer_tasa($anios)['tasat_por_tasa'];
 
         return calcular_prima($valor, $tasa, $uso, $deducible, $this->rubros);
     }
@@ -62,12 +61,12 @@ class PrimaTest extends TestCase
     // Códigos de insueverif: 1 cotiza, 2 inspección, 3 no asegurable
     public function test_antiguedad()
     {
-        $this->assertSame(1, leer_tasa($this->conexion, 0)['tasat_cod_everif']);   // auto nuevo
-        $this->assertSame(1, leer_tasa($this->conexion, 5)['tasat_cod_everif']);   // último año de la primera tasa
-        $this->assertSame(1, leer_tasa($this->conexion, 10)['tasat_cod_everif']);  // último año que cotiza
-        $this->assertSame(2, leer_tasa($this->conexion, 11)['tasat_cod_everif']);  // primero que va a inspección
-        $this->assertSame(2, leer_tasa($this->conexion, 15)['tasat_cod_everif']);  // último que va a inspección
-        $this->assertSame(3, leer_tasa($this->conexion, 16)['tasat_cod_everif']);  // ya no es asegurable
+        $this->assertSame(1, leer_tasa(0)['tasat_cod_everif']);   // auto nuevo
+        $this->assertSame(1, leer_tasa(5)['tasat_cod_everif']);   // último año de la primera tasa
+        $this->assertSame(1, leer_tasa(10)['tasat_cod_everif']);  // último año que cotiza
+        $this->assertSame(2, leer_tasa(11)['tasat_cod_everif']);  // primero que va a inspección
+        $this->assertSame(2, leer_tasa(15)['tasat_cod_everif']);  // último que va a inspección
+        $this->assertSame(3, leer_tasa(16)['tasat_cod_everif']);  // ya no es asegurable
     }
 
     // ¿Acepta una cédula correcta y rechaza las malas?

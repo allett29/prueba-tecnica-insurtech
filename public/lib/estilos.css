@@ -5,6 +5,8 @@
     font-weight: 400 700;
 }
 
+html { scroll-padding: 88px 0 16px; }  /* al bajar a un campo, que no quede tapado por el encabezado */
+
 body {
     margin: 0;
     font-family: "Plus Jakarta Sans", system-ui, sans-serif;
@@ -82,6 +84,8 @@ nav { display: flex; align-items: center; gap: 32px; font-size: 15px; font-weigh
     transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease;
 }
 
+.cotiza { background: #c2410c; }  /* solo el botón principal lleva este color */
+
 .boton:not(:disabled):active { transform: scale(0.97); }  /* se encoge apenas al presionarlo */
 
 .proximo { opacity: 0.65; cursor: default; }
@@ -89,7 +93,7 @@ nav { display: flex; align-items: center; gap: 32px; font-size: 15px; font-weigh
 /* Cambio de color al pasar el mouse; en pantallas táctiles no aplica */
 @media (hover: hover) and (pointer: fine) {
     .boton:not(:disabled):hover { background: #24507a; }
-    .portada .cotiza:hover { background: #9a3412; }
+    .cotiza:not(:disabled):hover { background: #9a3412; }
 }
 
 /* Primera cara: la imagen llena la pantalla antes de bajar */
@@ -105,13 +109,79 @@ nav { display: flex; align-items: center; gap: 32px; font-size: 15px; font-weigh
 
 .portada h1 { margin: 0; font-size: clamp(32px, 4.1vw, 76px); line-height: 1.05; letter-spacing: -0.03em; }
 .portada ul { margin: auto 0 24px; padding-left: 1.4em; list-style: "✓  "; font-size: 18px; font-weight: 600; line-height: 1.8; color: #fff; text-shadow: 0 1px 6px rgb(0 0 0 / 60%); }  /* auto: lo empuja hasta abajo */
-.portada .cotiza { padding: 16px 32px; font-size: 18px; background: #c2410c; }
+.portada .cotiza { padding: 16px 32px; font-size: 18px; }
 
 /* Entrada: título, beneficios y botón suben uno tras otro */
 .portada > * { animation: subir 500ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
 .portada ul { animation-delay: 70ms; }
 .portada .cotiza { animation-delay: 140ms; }
 @keyframes subir { from { opacity: 0; transform: translateY(16px); } }
+
+/* Página del cotizador: formulario a la izquierda y resultado a la derecha */
+.cotizador {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 24px;
+    place-items: start stretch;
+    align-content: start;  /* todo arriba, aunque sobre pantalla */
+    max-width: 1080px;
+    min-height: 100svh;
+    margin: 0 auto;
+    padding: 104px 24px 48px;
+}
+body:has(.cotizador) { background: #eef3f7; }
+.cotizador h1 { grid-column: 1 / -1; margin: 0; font-size: 36px; line-height: 1.1; letter-spacing: -0.02em; }
+.cotizador h2 { margin: 0; font-size: 18px; }
+
+.tarjeta {
+    display: grid;
+    gap: 20px;
+    padding: 28px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgb(18 50 74 / 8%);
+}
+
+.campos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.campos.una { grid-template-columns: 1fr; }
+.campos label { display: grid; align-content: start; gap: 6px; font-size: 14px; font-weight: 600; }
+.campos input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #a9b8c4;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 400;
+    color: inherit;
+    background: #fff;
+    transition: border-color 140ms ease;
+}
+.campos input:focus { border-color: #24507a; outline: 3px solid rgb(36 80 122 / 20%); }
+.campos input[aria-invalid] { border-color: #b3261e; }
+
+fieldset { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.acepta { font-size: 14px; line-height: 1.5; }
+[type="radio"], [type="checkbox"] { width: 18px; height: 18px; margin: 0 6px 0 0; vertical-align: -4px; accent-color: #24507a; }
+
+/* Errores debajo de cada campo; si no hay texto, no ocupan espacio */
+.cotizador small, .error { margin: 0; font-size: 13px; font-weight: 500; color: #b3261e; }
+.cotizador small:empty, .cotizador p:empty { display: none; }
+.acepta small { display: block; }
+
+.tarjeta .boton { justify-self: stretch; padding: 14px; font-size: 16px; }
+.cotizador .boton:disabled { opacity: 0.7; cursor: progress; }
+
+/* Tarjeta de la cotización: acompaña al formulario al bajar */
+#resultado { position: sticky; top: 88px; }
+#resultado dl { margin: 0; }
+#resultado dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; font-size: 15px; }
+#resultado dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+#resultado dl div:last-child { margin-top: 8px; padding-top: 14px; border-top: 1px solid #d5dee5; font-size: 22px; font-weight: 700; }
+#mensaje { margin: 0; font-weight: 600; line-height: 1.5; }
 
 /* Para quien pide menos movimiento en su equipo */
 @media (prefers-reduced-motion: reduce) {
@@ -127,4 +197,9 @@ nav { display: flex; align-items: center; gap: 32px; font-size: 15px; font-weigh
     .portada { padding: 112px 20px 24px; }
     .portada ul { margin-bottom: 16px; font-size: 16px; }
     .portada .cotiza { align-self: stretch; text-align: center; }
+    .cotizador { grid-template-columns: 1fr; padding: 124px 16px 32px; }
+    .tarjeta { padding: 20px; }
+    .campos { grid-template-columns: 1fr; }
+    #resultado { position: static; }
+    html { scroll-padding-top: 116px; }
 }
