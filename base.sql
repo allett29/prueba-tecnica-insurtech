@@ -119,8 +119,8 @@ CREATE TABLE insucotiz (
     cotiz_cod_ecotiz INT           NOT NULL,                    -- Estado de la cotización
 
     cotiz_val_aseg   DECIMAL(10,2) NOT NULL,                    -- Valor asegurado en USD
-    cotiz_uso_vehi   ENUM('PARTICULAR', 'COMERCIAL') NOT NULL,  -- Uso del auto
-    cotiz_tip_deduc  ENUM('ESTANDAR', 'BAJO')        NOT NULL,  -- Tipo de deducible
+    cotiz_uso_vehi   TINYINT       NOT NULL CHECK (cotiz_uso_vehi IN (1, 2)),   -- 1 particular, 2 comercial
+    cotiz_tip_deduc  TINYINT       NOT NULL CHECK (cotiz_tip_deduc IN (1, 2)),  -- 1 estándar, 2 bajo
 
     -- NULL cuando no hubo precio
     cotiz_por_tasa   DECIMAL(5,2)  NULL,                        -- Tasa aplicada ese día
