@@ -5,6 +5,7 @@
 const resultado = document.querySelector('#resultado');
 const mensaje = document.querySelector('#mensaje');
 const botonEmitir = document.querySelector('#emitir');
+const botonAsesor = document.querySelector('#asesor');
 
 // Código y cédula de la última cotización; se usan para emitir y para reintentar
 let cotizacion = {};
@@ -96,4 +97,6 @@ function mostrar(datos) {
     mensaje.textContent = datos.motivo ?? '';
     botonEmitir.textContent = 'Solicitar emisión';
     botonEmitir.hidden = !(hayPrecio && datos.codigo);  // sin código todavía no hay nada que emitir
+
+    botonAsesor.hidden = datos.estado !== 2 && datos.estado !== 3;  // en inspección o rechazada
 }

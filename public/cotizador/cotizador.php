@@ -93,6 +93,8 @@
             </dl>
             <p id="mensaje" role="status"></p>
             <button id="emitir" class="boton cotiza" hidden>Solicitar emisión</button>
+            <!-- Sale cuando el auto no se puede cotizar en línea; por ahora no tiene acción -->
+            <button id="asesor" class="boton" hidden>Contacta a un asesor</button>
         </section>
     </main>
 </body>

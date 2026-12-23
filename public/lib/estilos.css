@@ -173,7 +173,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
 .cotizador small:empty, .cotizador p:empty { display: none; }
 .acepta small { display: block; }
 
-.tarjeta .boton { justify-self: stretch; padding: 14px; font-size: 16px; }
+.tarjeta .boton { justify-self: stretch; padding: 14px; font-size: 16px; text-align: center; }
 .cotizador .boton:disabled { opacity: 0.7; cursor: progress; }
 
 /* Tarjeta de la cotización: acompaña al formulario al bajar */
