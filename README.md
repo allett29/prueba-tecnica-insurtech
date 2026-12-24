@@ -9,6 +9,34 @@
 | 3. Diseño de la plataforma | [parte3/README.md](parte3/README.md) |
 | 4. Bitácora de IA | [Al final de este archivo](#parte-4--bitácora-de-herramientas-e-ia) |
 
+## Cómo está organizado el proyecto y por qué
+
+Es un **monolito modular**: un solo sistema, con una carpeta por módulo. Lo pensé para que sea fácil de leer hoy y pueda crecer sin desordenarse.
+
+```
+public/                 lo único visible desde el navegador
+  index.php             portada
+  cotizador/            módulo: pantallas, su JavaScript y su API (cotizador_ajax.php)
+  lib/                  lo que comparten los módulos
+    conexion.php        lee la configuración y abre la base
+    funciones.php       cálculo del precio, validación de la cédula y respuestas
+    encabezado.php      menú de todas las páginas
+    formulario.js       funciones comunes de los formularios
+    estilos.css
+aseguradora/            API simulada de la aseguradora
+pruebas/                pruebas del cálculo
+base.sql                tablas y tarifa
+.env.example            modelo de la configuración
+Dockerfile              solo para publicar en Railway; no hace falta para ejecutarlo
+parte2/  parte3/        las otras partes de la prueba
+```
+
+- **Una carpeta por módulo.** Todo lo del cotizador está junto. Un módulo nuevo va en su propia carpeta, y con muchos módulos los archivos se siguen encontrando rápido.
+- **`lib` para lo compartido.** El nombre viene de *library*. La conexión, las funciones, el encabezado y los estilos se escriben una sola vez y no se repiten en cada módulo.
+- **Un solo archivo de configuración, `.env`.** Para pasar el proyecto a otro equipo solo se cambia ese archivo. Está fuera de `public` y no se sube al repositorio, porque contiene la clave de la base.
+- **Un solo archivo de funciones.** Son pocas y cortas; separarlas daba más archivos sin ganar nada. El precio se calcula en un único lugar, que usan la aplicación y las pruebas. Si crece, se divide por tema.
+- **Solo `public` es visible.** La configuración, la base y las pruebas quedan fuera del alcance del navegador.
+
 ## Parte 1 · Cotizador
 
 El cliente llena los datos de su auto, ve el precio con su desglose y solicita la póliza. Con su código y su cédula puede volver después a consultarla.
@@ -68,18 +96,6 @@ composer test
 ```
 
 Si al emitir aparece "No pudimos confirmar la emisión", es la falla simulada de 1 de cada 5 llamadas: se pulsa **Reintentar**. Si falla siempre, la aseguradora del paso 5 está apagada.
-
-### Estructura
-
-```
-public/                 lo único visible desde el navegador
-  index.php             portada
-  cotizador/            pantallas (cotizador, consulta) y la API (cotizador_ajax.php)
-  lib/                  conexión, cálculo, encabezado y estilos
-aseguradora/            API simulada de la aseguradora
-base.sql                tablas y tarifa
-pruebas/                pruebas del cálculo
-```
 
 ### Base de datos
 
