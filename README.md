@@ -106,7 +106,7 @@ Todo entra por `POST` a `cotizador/cotizador_ajax.php`, según el campo `accion`
 ### Segunda versión
 
 - **Pendientes conocidos:** evitar que se guarden cotizaciones repetidas al pulsar varias veces Cotizar, un botón para copiar el código y un enlace a la consulta desde la cotización.
-- **Límite de intentos** en la consulta, porque los números de póliza van en orden.
+- **Límite de intentos** en la consulta, para que nadie pruebe números de póliza.
 - **Login** para asesores y clientes, y el **reporte** interno. Las opciones en gris del menú marcan su lugar.
 - **Contacto con un asesor:** el botón aparece cuando el auto no se cotiza en línea, pero aún no tiene acción.
 - **Vigencia** de cotizaciones y pólizas, que permita renovar.

@@ -33,7 +33,7 @@ if (random_int(1, 5) === 1) {
 // Si la cotización ya tiene póliza, devuelve la misma; si no, crea una
 $archivo = __DIR__ . '/emisiones.json';  // aquí recuerda qué cotizaciones ya emitió
 $polizas = is_file($archivo) ? json_decode(file_get_contents($archivo), true) : [];
-$polizas[$datos['cotizacion_id']] ??= sprintf('POL-%06d', count($polizas) + 1);  // ??= solo asigna si no existe
+$polizas[$datos['cotizacion_id']] ??= sprintf('POL-%06d', random_int(1, 999999));  // ??= solo asigna si no existe
 file_put_contents($archivo, json_encode($polizas));
 
 responder(201, ['numero_poliza' => $polizas[$datos['cotizacion_id']], 'estado' => 'EMITIDA']);
