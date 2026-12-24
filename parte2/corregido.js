@@ -79,6 +79,8 @@ app.get('/api/polizas', async (req, res) => {
 //   1. Aparta la cotización: pasa a EMITIENDO, y solo una solicitud lo logra.
 //   2. Llama a la aseguradora con el contrato correcto.
 //   3. Solo con 201 y un número de póliza queda EMITIDA; si no, ERROR, y se puede reintentar.
+//
+// PENDIENTE (#4): aquí también falta el login. Hoy cualquiera puede pedir la emisión de una cotización ajena.
 app.post('/api/emitir', async (req, res) => {
   const id = req.body.cotizacionId ?? '';
 

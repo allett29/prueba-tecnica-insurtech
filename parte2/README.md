@@ -27,4 +27,4 @@ El código está en [corregido.js](corregido.js). Elegí estos porque causan rob
 2. **Consultas preparadas**, con `?`: el dato viaja aparte del SQL.
 3. **Emisión segura:** aparta la cotización, llama con el contrato correcto y solo con 201 la marca `EMITIDA`. Con cualquier otra respuesta queda en `ERROR` y se puede reintentar.
 
-**Por qué no la autenticación (#4):** es igual de grave, pero exige diseñar un login. Bloquea la salida a producción hasta resolverla.
+**Por qué no la autenticación (#4):** es igual de grave, pero exige diseñar un login. En un caso real, bloquearía la salida a producción hasta resolverla.
