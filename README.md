@@ -199,7 +199,7 @@ Todo entra por `POST` a `cotizador/cotizador_ajax.php`, según el campo `accion`
 
 **Herramientas**
 - **Claude Code:** para entender el negocio, discutir la arquitectura y escribir el código, las pruebas y los documentos. Yo definí la estructura, las tablas, sus nombres y qué entraba o no, y aprobé cada paso.
-- **Cursor:** para leer el código que generaba la IA y verificar que no hiciera nada de más ni rompiera algo. Con eso le daba la siguiente instrucción.
+- **Cursor:** para leer el código que generaba la IA y verificar que no hiciera nada de más ni rompiera algo. Con eso le daba la siguiente instrucción. También para manejar el repositorio: hacer los commits y redactar su mensaje con más facilidad.
 
 **Los prompts que más me sirvieron** (resumidos)
 1. *"Explícame los términos que usa una aseguradora: prima neta, prima mínima, contribuciones sobre la prima neta y derechos de emisión."* Vengo del área financiera, así que el IVA y los impuestos ya los conocía; me faltaba el lenguaje de seguros. Primero entendí el negocio, calculé un caso a mano y recién después diseñamos las tablas.
