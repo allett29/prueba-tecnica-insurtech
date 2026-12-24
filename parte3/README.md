@@ -1,73 +1,77 @@
 # Parte 3 · Diseño de la plataforma
 
-## 1. Arquitectura y stack
+## 1. Stack y arquitectura
+
+**Laravel** es la base de todo. Es un framework completo: ya trae login, permisos por rol, tareas en cola, correos y pruebas. No hay que construir ni mantener esas piezas a mano, y ese tiempo va al negocio. En un solo sistema viven:
+
+- **Portal del cliente:** cotizar, ver pólizas y pagos, y pagar.
+- **Portal administrador:** validar pólizas, reportes, usuarios y permisos.
+- **Procesos internos:** emisión, cobros recurrentes y conexión con las aseguradoras.
+
+**MySQL**, porque es lo que ya usa la empresa. **Vue** para la web, y el mismo código se empaqueta como **app móvil**: propongo construir las dos a la par y lanzarlas juntas. **PayPhone** para los pagos, con el que ya tengo experiencia: guarda la tarjeta como un token y permite [cobrar otra vez sin pedirla](https://docs.payphone.app/tokenizacion), y con eso el sistema programa los cobros recurrentes.
 
 ```
-   Web (Vue)          Panel interno          App móvil (después)
-        └───────────────────┼───────────────────┘
-                        API JSON
-                            │
-      ┌──────── Laravel: un solo sistema, por módulos ────────┐
-      │  Cotizador · Emisión · Portal · Chatbot               │
-      │  Aseguradoras (las 4 se usan igual) · Tareas en cola  │
-      └────┬──────────────────┬───────────────────────┬───────┘
-         MySQL        Aseguradoras A y B      Aseguradoras C y D
-                           (API)               (correo y Excel)
+ Web y app (Vue) ──► Laravel ──► MySQL
+                        ├──► Aseguradoras A y B (API)
+                        ├──► Aseguradoras C y D (correo y Excel)
+                        └──► PayPhone · correo · IA
 ```
 
-**Monolito modular en un VPS:** un solo sistema y un solo despliegue, con cada tema en su módulo. Estando solo, los microservicios multiplicarían los despliegues y las fallas. Si un módulo crece, se separa después.
+Es un **monolito modular**: un solo sistema dividido en módulos. Estando solo, es más simple de mantener que varios servicios.
 
-**Laravel**, porque trae login, permisos, colas, correos y pruebas, y ese tiempo lo dedico al negocio. Hay que seguir sus reglas y mantenerlo actualizado, pero para un portal con usuarios vale la pena. Ya lo he usado.
+**Servidor en Miami**, el más cercano a Ecuador entre los de [Vultr](https://www.vultr.com/pricing/), con dominio propio y cPanel. Se puede iniciar con **un VPS** para todo. Si el presupuesto lo permite, recomiendo **dos**: uno para el sistema y otro para la base, comunicados por red privada. Así la base no queda expuesta a internet y cada uno crece por separado.
 
-**MySQL**, porque es lo que ya usa la empresa. **Vue** para la web, que después puede convertirse en app.
+## 2. Aseguradoras y chatbot
 
-## 2. Aseguradoras sin API
+**A y B, con API:** cada una es un módulo que se conecta a su API.
 
-Para el resto del sistema las cuatro funcionan igual. Las que trabajan por correo responden "pendiente" en lugar de la póliza:
+**C y D, por correo y Excel:**
+1. Primero les propondría una carpeta compartida segura (SFTP): es más confiable que el correo y no les exige construir una API.
+2. Si no es posible, un **buzón que avisa al sistema** apenas llega un correo. Cada solicitud sale en la plantilla de la aseguradora con un código en el asunto, que identifica la respuesta.
+3. El código lee los Excel de formato fijo. La **IA** solo extrae datos de PDF o texto libre.
+4. El sistema compara contra lo cotizado y **una persona confirma** antes de emitir.
 
-1. El sistema llena la **plantilla Excel de la aseguradora** y la envía por correo con un código en el asunto.
-2. Una **bandeja de pendientes** muestra cada solicitud y avisa si se demoran.
-3. Cuando responden, el código del asunto dice a qué cotización pertenece. Si llega en PDF o texto libre, **la IA extrae los datos**.
-4. El sistema los **compara con lo cotizado** y una **persona confirma**. Solo entonces queda emitida.
-
-Con cada aseguradora se acuerdan antes la plantilla, el buzón y el tiempo de respuesta.
+**Chatbot para clientes.** *Contratado por API:* se paga por uso y está listo en días. *Propio:* exige comprar equipo (solo la tarjeta gráfica, entre USD 800 y 2.800), entrenarlo y mantenerlo. Empezaría por API; he trabajado en uno propio y lo evaluaría cuando el volumen lo justifique.
 
 ## 3. Seguridad y datos personales
 
-- **Permiso en dos momentos:** al cotizar, una casilla que cita la Ley Orgánica de Protección de Datos Personales, con fecha y versión del texto. Al emitir, el cliente firma en línea el documento de datos junto con la póliza, con un proveedor acreditado. El formato lo redacta un abogado.
-- **Pedir solo lo necesario.** Cédula y correo tapados en pantalla, y nunca en direcciones ni registros.
-- **Cifrado** en la conexión, en los datos sensibles y en los respaldos.
-- **Permisos por rol**, doble factor para el equipo interno y código de un solo uso para los clientes.
-- **Registro** de quién vio o cambió cada póliza.
-- **Respaldo diario** fuera del servidor, y probar cada mes que se puede restaurar.
-- **Proveedores** con acuerdo de tratamiento de datos. A la IA se le envía lo mínimo.
+- **Doble verificación:** contraseña o token, más un código de un solo uso (OTP). Si una clave se filtra, no alcanza para entrar.
+- **API:** tokens que vencen, CORS limitado a nuestros dominios y límite de intentos. DNS propio y HTTPS en todo.
+- **Permiso de datos:** al cotizar, una casilla propia, sin marcar y separada de los términos, que cita la Ley Orgánica de Protección de Datos Personales. Se guarda la fecha y la versión del texto aceptado.
+- **Firma de la póliza:** si se exige, el cliente usa su firma electrónica o un proveedor acreditado se la da en el momento. Si no puede en línea, sube el documento firmado a mano y una persona lo valida.
+- **Área legal:** estos dos puntos necesitan un análisis más a fondo con ella antes de salir a producción: el texto del permiso, qué firma es válida y cuánto tiempo se guardan los datos.
+- **Datos sensibles cifrados** y tapados en pantalla. Las tarjetas las guarda PayPhone, nunca nosotros.
+- **Registro** de quién vio o cambió cada póliza, y **respaldo diario** fuera del servidor.
 
 ## 4. Construir, contratar y no hacer
 
-| Construir | Contratar o usar como servicio | No hacer el primer año |
+| Construir | Contratar | No hacer el primer año |
 |---|---|---|
-| Tarifas, cotización y emisión | Servidor y dominio | Microservicios |
-| Conexión con las aseguradoras | Correo y WhatsApp | App nativa |
-| Bandeja de pendientes | Firma electrónica y pagos | Entrenar una IA propia |
-| Portal de clientes | IA para el chatbot y los documentos | Robots sobre los portales de las aseguradoras |
-| | Monitoreo de errores | Que la IA emita sin una persona |
-
-**Chatbot:** contratado por API al inicio. Responde preguntas frecuentes con información aprobada y pasa a un asesor lo que no sabe. Uno propio exige comprar un equipo desde el primer día (solo la tarjeta gráfica cuesta entre USD 800 y 2.800), mantenerlo encendido y ajustarlo. Tengo experiencia desarrollando uno, y lo evaluaría cuando el volumen lo justifique.
+| Cotización y emisión | Servidor, dominio y cPanel | Microservicios |
+| Portales de cliente y administrador | PayPhone y firma electrónica | Una app aparte, con otro código |
+| Conexión con aseguradoras | Correo y respaldos | Chatbot propio |
+| App con el código de la web | IA por API | Que la IA emita sin una persona |
 
 ## 5. Primeros 90 días y costo
 
 | Días | Entrega |
 |---|---|
-| 1–30 | Pedir a las aseguradoras sus ambientes de prueba. Base en Laravel, cotizador migrado y servidor de pruebas. Aseguradora A por API |
-| 31–60 | Aseguradora B por API. Panel interno con permisos. Aseguradora C por correo, con su bandeja |
-| 61–90 | Aseguradora D. Portal básico para consultar pólizas. Piloto de IA leyendo respuestas, con confirmación humana |
+| 1–30 | Laravel con usuarios y permisos, y cotizador migrado. Pedir accesos de prueba a las aseguradoras y a PayPhone |
+| 31–60 | Aseguradoras A y B, pagos y portal del cliente |
+| 61–90 | Aseguradoras C y D, portal administrador, y web y app listas para lanzar |
 
-El chatbot y la firma electrónica entran después, con el flujo principal ya estable. El plan depende de que las aseguradoras entreguen a tiempo sus accesos.
+El plan depende de que las aseguradoras entreguen sus accesos y de que las tiendas aprueben la app.
 
-| Etapa | USD al mes, sin sueldos |
-|---|---|
-| Desarrollo solo en mi equipo | 0 |
-| Desarrollo con servidor de pruebas y dominio | ~15 |
-| Producción: servidor (~24), respaldos, correo e IA | ~50–80 |
+**El desarrollo y las pruebas se hacen en local, sin costo.** En producción, por mes y sin sueldos:
 
-Son precios de referencia de diciembre de 2026, y se confirman al salir a producción. Aparte van los costos por uso, como la firma electrónica y los mensajes. Para administrar el servidor usaría un panel gratuito, o cPanel si se justifica su licencia.
+| Concepto, en USD | Un VPS | Dos VPS | Fuente |
+|---|---|---|---|
+| Servidor en Miami | 48 (8 GB) | 72 (8 GB + 4 GB) | [Vultr](https://www.vultr.com/pricing/) |
+| cPanel, licencia Solo | 33 | 33 | [cPanel](https://www.cpanel.net/pricing/) |
+| Dominio .com.ec (35,70 al año) | 3 | 3 | [Dynadot](https://www.dynadot.com/es/dominio/com.ec) |
+| Respaldos (estimado, 20 % del servidor) | 10 | 14 | – |
+| Correo, hasta 3.000 al mes | 0 | 0 | [Resend](https://resend.com/pricing) |
+| IA para chatbot y documentos (estimado) | 15 | 15 | [Claude](https://platform.claude.com/docs/en/about-claude/pricing) |
+| **Total aproximado** | **~110** | **~140** | |
+
+**Aparte:** PayPhone cobra [5 % más IVA por cada cobro con tarjeta](https://www.payphone.app/negocios), y publicar la app cuesta [USD 99 al año en Apple](https://developer.apple.com/programs/whats-included/) y USD 25 una sola vez en Google. La firma electrónica se cotiza con el proveedor. Precios de diciembre de 2026.
