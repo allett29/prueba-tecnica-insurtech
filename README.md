@@ -1,5 +1,7 @@
 # Prueba técnica · Cotizador de seguro vehicular
 
+**Aplicación publicada:** https://prueba-tecnica-insurtech-production.up.railway.app
+
 | Parte | Dónde está |
 |---|---|
 | 1. Cotizador | Este archivo y el código |
